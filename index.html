@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大勇反霸凌戰隊</title>
+    <style>
+        :root { 
+            --primary: #00f2fe; 
+            --secondary: #4facfe; 
+            --bg: #020412; 
+            --panel: rgba(17, 29, 74, 0.95);
+            --health-color: #22c55e;
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft JhengHei', sans-serif; 
+            background-color: var(--bg); 
+            margin: 0; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100vh; 
+            overflow: hidden; 
+            background-image: radial-gradient(circle, #1c254c 0%, #020412 100%);
+        }
+
+        /* 16:9 遊戲主容器 */
+        #game-wrapper {
+            width: 95vw;
+            max-width: 1200px;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border: 4px solid var(--primary);
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0, 242, 254, 0.4);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 頂部血條區 */
+        #top-bar {
+            height: 18%;
+            background: rgba(0, 242, 254, 0.1);
+            border-bottom: 3px solid var(--primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 40px;
+            gap: 10px;
+        }
+
+        .status-info {
+            display: flex;
+            justify-content: space-between;
+            color: #ffffff;
+            font-size: 1.5vw;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0,242,254,0.5);
+        }
+
+        #health-container {
+            width: 100%;
+            height: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--secondary);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        #health-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e, #4facfe);
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 20px var(--health-color);
+        }
+
+        /* 主舞台 */
+        #main-stage {
+            flex: 1;
+            display: flex;
+            padding: 25px;
+            gap: 25px;
+            overflow: hidden;
+        }
+
+        /* 左側：顯示區 */
+        #visual-monitor {
+            flex: 1.1;
+            background: #ffffff;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            border: 4px solid #38bdf8;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.1);
+        }
+
+        #scenario-text {
+            color: #1a1a1a;
+            font-size: 2.2vw; /* 題目字體放大 */
+            font-weight: bold;
+            line-height: 1.5;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #monster-image {
+            height: 60%;
+            max-width: 85%;
+            object-fit: contain;
+            display: none;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+        }
+
+        /* 右側：操作區 */
+        #control-panel {
+            flex: 1;
+            background: var(--panel);
+            border-radius: 15px;
+            border: 2px solid var(--secondary);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #instruction {
+            color: var(--primary);
+            font-size: 1.8vw; /* 指令字體放大 */
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            flex-grow: 1;
+        }
+
+        /* 按鈕文字放大 */
+        .game-btn {
+            background: #1e3a8a;
+            border: 3px solid var(--secondary);
+            color: white;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.6vw; /* 選項字體放大 */
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .game-btn:hover {
+            background: #2563eb;
+            box-shadow: 0 0 20px var(--primary);
+            transform: translateY(-3px);
+            border-color: #fff;
+        }
+
+        .game-btn small {
+            font-size: 1.1vw;
+            margin-top: 8px;
+            opacity: 0.9;
+        }
+
+        .icon-med { width: 60px; height: 60px; margin-bottom: 10px; }
+
+        /* 訊息提示框 */
+        #msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 30px 70px;
+            border-radius: 60px;
+            display: none;
+            font-weight: bold;
+            font-size: 3vw;
+            z-index: 100;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+            text-align: center;
+            border: 5px solid #fff;
+        }
+        .success { background: #16a34a; color: white; }
+        .error { background: #dc2626; color: white; }
+
+        /* 遊戲結束畫面 */
+        .finish-screen {
+            position: absolute;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        <div id="top-bar">
+            <div class="status-info">
+                <span>🛡️ 校園守護能量系統 Peace Energy</span>
+                <span>📡 任務進度：<span id="progress">1</span> / 20</span>
+            </div>
+            <div id="health-container">
+                <div id="health-fill"></div>
+            </div>
+        </div>
+
+        <div id="main-stage">
+            <div id="visual-monitor">
+                <div id="scenario-text">正在讀取校園環境...</div>
+                <img id="monster-image" src="" alt="Monster">
+            </div>
+
+            <div id="control-panel">
+                <div id="instruction">第一步：分析霸凌類別</div>
+                
+                <div id="monster-btns" class="btn-grid">
+                    <button class="game-btn" onclick="selectMonster('pushy')">👹 推推怪<br><small>(肢體霸凌)</small></button>
+                    <button class="game-btn" onclick="selectMonster('sour')">🧚 酸酸精靈<br><small>(言語霸凌)</small></button>
+                    <button class="game-btn" onclick="selectMonster('invisible')">👻 透明牆怪<br><small>(關係霸凌)</small></button>
+                    <button class="game-btn" onclick="selectMonster('keyboard')">👾 鍵盤幽靈<br><small>(網路霸凌)</small></button>
+                </div>
+
+                <div id="weapon-btns" class="btn-grid" style="display:none;">
+                    <button class="game-btn" onclick="selectWeapon('shield')">
+                        <img src="shield.png" class="icon-med">尊重之盾
+                    </button>
+                    <button class="game-btn" onclick="selectWeapon('run')">
+                        <img src="running.png" class="icon-med">勇氣傳送
+                    </button>
+                    <button class="game-btn" onclick="selectWeapon('signal')">
+                        <img src="signal.png" class="icon-med">正義訊號
+                    </button>
+                </div>
+
+                <div id="action-btns" class="btn-grid" style="display:none;"></div>
+            </div>
+        </div>
+
+        <div id="msg"></div>
+    </div>
+
+    <script>
+        const monsterIcons = {
+            pushy: 'pushy.png',
+            sour: 'sour.png',
+            invisible: 'invisible.png',
+            keyboard: 'keyboard.png'
+        };
+
+        const gameData = [
+            { scenario: '排隊時，後面的同學故意用力撞你。', monster: 'pushy', weapon: 'run', actions: [{t:'撞回去給他看', c:false, tip:'暴力會讓你變怪獸！'}, {t:'迅速走到人多的地方', c:true}, {t:'坐在地上大哭', c:false, tip:'哭泣不能解決問題。'}] },
+            { scenario: '玩球時，有人故意伸腳把你絆倒。', monster: 'pushy', weapon: 'signal', actions: [{t:'冷靜站起找老師', c:true}, {t:'也去絆倒他', c:false, tip:'報復會讓衝突升級。'}, {t:'忍耐不說話', c:false, tip:'別讓怪獸覺得你好欺負。'}] },
+            { scenario: '有人要把你從盪鞦韆上拉下來。', monster: 'pushy', weapon: 'signal', actions: [{t:'跟他大聲對罵', c:false, tip:'這很危險，找大人！'}, {t:'立刻放手找老師', c:true}, {t:'在鞦韆上互推', c:false, tip:'太危險了！'}] },
+            { scenario: '同學搶走你的彩色筆並把它折斷。', monster: 'pushy', weapon: 'shield', actions: [{t:'堅定說：請停止破壞', c:true}, {t:'也折斷他的筆', c:false, tip:'不要成為同樣的人。'}, {t:'算了，自己買', c:false, tip:'不要縱容怪獸。'}] },
+            { scenario: '有人故意撞你還罵你是擋路鬼。', monster: 'pushy', weapon: 'run', actions: [{t:'不理會快步回教室', c:true}, {t:'罵回去', c:false, tip:'對罵會給怪獸能量。'}, {t:'原地吵架', c:false, tip:'離開現場最聰明。'}] },
+            { scenario: '有人當眾大聲叫你「愛哭鬼」。', monster: 'sour', weapon: 'shield', actions: [{t:'回嗆醜八怪', c:false, tip:'言語攻擊會惡化。'}, {t:'說：我不喜歡請停止', c:true}, {t:'躲著哭', c:false, tip:'勇敢防禦保護心靈。'}] },
+            { scenario: '同學笑你的新眼鏡很醜像大青蛙。', monster: 'sour', weapon: 'shield', actions: [{t:'說：這是我喜歡的請尊重', c:true}, {t:'不戴了', c:false, tip:'不需為怪獸改變。'}, {t:'笑他牙齒醜', c:false, tip:'我們不酸回去。'}] },
+            { scenario: '你唸課文的時候不太通順，有人故意模仿你講話的樣子。', monster: 'sour', weapon: 'shield', actions: [{t:'說：模仿不禮貌請停止', c:true}, {t:'模仿他走路', c:false, tip:'別變酸酸精靈。'}, {t:'再也不敢說話', c:false, tip:'別失去信心。'}] },
+            { scenario: '同學笑你的午餐很臭像垃圾。', monster: 'sour', weapon: 'shield', actions: [{t:'嗆回去', c:false, tip:'冷靜回應是強大表現。'}, {t:'說：這是家鄉味請尊重', c:true}, {t:'偷偷倒掉', c:false, tip:'那是家人的愛心。'}] },
+            { scenario: '跑步最後一名，有人吹口哨喊慢吞吞。', monster: 'sour', weapon: 'shield', actions: [{t:'說：我完成了我很棒', c:true}, {t:'生氣不跑了', c:false, tip:'放棄就輸了。'}, {t:'衝去推他', c:false, tip:'不用暴力回應。'}] },
+            { scenario: '好朋友說：大家不准跟小明玩！', monster: 'invisible', weapon: 'signal', actions: [{t:'認命自己玩', c:false, tip:'這會更孤單。'}, {t:'找老師說說自己不舒服的感覺', c:true}, {t:'求他加入', c:false, tip:'真朋友不威脅。'}] },
+            { scenario: '分組時同學說滿了，但明明有空位。', monster: 'invisible', weapon: 'signal', actions: [{t:'請老師協助分組', c:true}, {t:'發呆到下課', c:false, tip:'發射訊號彈求援！'}, {t:'踢椅子洩憤', c:false, tip:'沒用。'}] },
+            { scenario: '同學亂跟其他的人說你偷錢。', monster: 'invisible', weapon: 'signal', actions: [{t:'私下找他吵架', c:false, tip:'會越描越黑。'}, {t:'找老師說明清楚', c:true}, {t:'不來上學', c:false, tip:'真相需大人幫忙。'}] },
+            { scenario: '想加入玩球，大家都轉身不理你。', monster: 'invisible', weapon: 'run', actions: [{t:'找其他友善朋友', c:true}, {t:'原地等', c:false, tip:'換環境避開。'}, {t:'搶球跑掉', c:false, tip:'情況變糟。'}] },
+            { scenario: '同學約去操場玩，故意不告訴你。', monster: 'invisible', weapon: 'signal', actions: [{t:'找老師說說這個情形', c:true}, {t:'買糖果給同學吃', c:false, tip:'這不會讓情形變得更好。'}, {t:'弄髒課本', c:false, tip:'不當怪獸。'}] },
+            { scenario: '有人在群組罵你白癡。', monster: 'keyboard', weapon: 'run', actions: [{t:'關閉下線不回罵', c:true}, {t:'罵回去', c:false, tip:'怪獸會變強。'}, {t:'盯著螢幕難過', c:false, tip:'這沒有用。'}] },
+            { scenario: '同學在網站裡傳你午睡醜照。', monster: 'keyboard', weapon: 'signal', actions: [{t:'截圖告知家長老師', c:true}, {t:'拍對方醜照', c:false, tip:'這叫網路戰爭。'}, {t:'退出躲著哭', c:false, tip:'找大人幫忙。'}] },
+            { scenario: '網路上有人威脅你不給寶物就盜帳號。', monster: 'keyboard', weapon: 'signal', actions: [{t:'給寶物求饒', c:false, tip:'威脅不會停止。'}, {t:'封鎖並向檢舉', c:true}, {t:'威脅回去', c:false, tip:'交給大人處理。'}] },
+            { scenario: '發現有人創「討厭你」社團。', monster: 'keyboard', weapon: 'signal', actions: [{t:'找家長協助', c:true}, {t:'加進去吵', c:false, tip:'更受傷。'}, {t:'裝不知道', c:false, tip:'需被嚴肅處理。'}] },
+            { scenario: '被踢出群組並被留言嘲笑。', monster: 'keyboard', weapon: 'signal', actions: [{t:'找信任大人報告', c:true}, {t:'傳訊問為什麼', c:false, tip:'別中計。'}, {t:'找他打架', c:false, tip:'暴力不允許。'}] }
+        ];
+
+        let score = 0; 
+        let currentIdx = 0; 
+        let questions = [...gameData].sort(() => Math.random() - 0.5);
+
+        function showMsg(text, type) {
+            const msg = document.getElementById('msg');
+            msg.innerHTML = text; msg.className = type; msg.style.display = 'block';
+            if(type === 'success') setTimeout(() => { msg.style.display = 'none'; }, 1000);
+        }
+
+        function updateHealthBar() {
+            const percentage = (score / (questions.length * 10)) * 100;
+            document.getElementById('health-fill').style.width = percentage + '%';
+        }
+
+        function loadQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('progress').textContent = currentIdx + 1;
+            document.getElementById('scenario-text').textContent = q.scenario;
+            document.getElementById('monster-image').style.display = 'none';
+            document.getElementById('monster-btns').style.display = 'grid';
+            document.getElementById('weapon-btns').style.display = 'none';
+            document.getElementById('action-btns').style.display = 'none';
+            document.getElementById('instruction').textContent = '第一步：分析霸凌類別';
+        }
+
+        function selectMonster(choice) {
+            const q = questions[currentIdx];
+            if (choice === q.monster) {
+                showMsg('🎯 鎖定！<br>怪獸現形！', 'success');
+                const imgEl = document.getElementById('monster-image');
+                imgEl.src = monsterIcons[q.monster];
+                imgEl.style.display = 'block';
+                setTimeout(() => {
+                    document.getElementById('monster-btns').style.display = 'none';
+                    document.getElementById('weapon-btns').style.display = 'grid';
+                    document.getElementById('instruction').textContent = '第二步：啟動防禦武器';
+                }, 800);
+            } else { showMsg('❌ 辨識錯誤！', 'error'); }
+        }
+
+        function selectWeapon(choice) {
+            const q = questions[currentIdx];
+            if (choice === q.weapon) {
+                showMsg('🛡️ 充能完畢！', 'success');
+                setTimeout(() => {
+                    document.getElementById('weapon-btns').style.display = 'none';
+                    const actContainer = document.getElementById('action-btns');
+                    actContainer.innerHTML = '';
+                    q.actions.forEach(act => {
+                        const btn = document.createElement('button');
+                        btn.className = 'game-btn';
+                        btn.textContent = act.t;
+                        btn.onclick = () => selectAction(act);
+                        actContainer.appendChild(btn);
+                    });
+                    actContainer.style.display = 'grid';
+                    document.getElementById('instruction').textContent = '第三步：執行正確對策';
+                }, 800);
+            } else { showMsg('❌ 武器無效！', 'error'); }
+        }
+
+        function selectAction(act) {
+            if (act.c) {
+                score += 10; 
+                updateHealthBar();
+                showMsg('✅ 任務達成！', 'success');
+                setTimeout(() => {
+                    currentIdx++;
+                    if (currentIdx < questions.length) loadQuestion();
+                    else finishGame();
+                }, 1200);
+            } else { showMsg(`❌ ${act.tip}`, 'error'); }
+        }
+
+        function finishGame() {
+            const wrap = document.getElementById('game-wrapper');
+            const div = document.createElement('div');
+            div.className = 'finish-screen';
+            div.innerHTML = `
+                <h1 style="color:#ffd700; font-size:5vw;">🏅 傳奇守護者</h1>
+                <p style="font-size:2.5vw; color:white;">守護能量全滿，校園恢復和平！</p>
+                <div style="font-size:6vw; margin:30px 0; color:var(--health-color); text-shadow: 0 0 20px #22c55e;">SUCCESS 100%</div>
+                <button class="game-btn" style="width:300px; height:80px; font-size:2vw;" onclick="location.reload()">重新啟動</button>
+            `;
+            wrap.appendChild(div);
+        }
+
+        loadQuestion();
+        updateHealthBar();
+    </script>
+</body>
+</html>
